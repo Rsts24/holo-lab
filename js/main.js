@@ -22,7 +22,7 @@ const words = new Words(stage);
 const tracker = new HandTracker(video);
 const voice = new Voice(text => command(text, true));
 
-const st = { mode: 'holo', rx: -0.3, ry: 0.6, rz: 0, s: 1, vx: 0, vy: 0.004, idle: true, ghost: false, clutch: false, live: false };
+const st = { tv: false, mode: 'holo', rx: -0.3, ry: 0.6, rz: 0, s: 1, vx: 0, vy: 0.004, idle: true, ghost: false, clutch: false, live: false };
 const hs = { prev: {}, origin: {}, two: null, grab: null, grabKey: null, grabZ: 0, hold: {}, colourT: 0, wordGrab: null, pinchY: null, wordPtr: null };
 
 // ---------------------------------------------------------------- UI helpers
@@ -71,7 +71,10 @@ function setGhost(on) {
 }
 
 // ---------------------------------------------------------------- actions
-function rotate(dx, dy) { st.ry += dx * 4; st.rx += dy * 4; st.vy = dx * 2.4; st.vx = dy * 2.4; }
+function rotate(dx, dy) {
+  const k = st.tv ? 6 : 4;
+  st.ry += dx * k; st.rx += dy * k; st.vy = dx * k * 0.6; st.vx = dy * k * 0.6;
+}
 function zoom(f) { st.s = Math.min(3, Math.max(0.4, st.s * f)); }
 function recolour(o) {
   const i = PALETTE.indexOf(o.color);
@@ -117,10 +120,12 @@ function holdCheck(list, kind, ms, info, now, fn) {
   }
 }
 
+// Deadzone: ignore sub-pixel tremor so a held pinch doesn't slowly drift the hologram.
 function trackPinch(h) {
   const p = h.g.pinchPt;
   if (!hs.origin[h.key]) hs.origin[h.key] = p;
   const prev = hs.prev[h.key];
+  if (prev && dist(p, prev) < 1.5) return { p: prev, prev, moved: dist(prev, hs.origin[h.key]) };
   hs.prev = { [h.key]: p };
   return { p, prev, moved: dist(p, hs.origin[h.key]) };
 }
@@ -209,8 +214,8 @@ function airCursor(now, hands, info) {
     el?.classList.add('air');
   }
   if (!el) return;
-  if (dist(h.g.tip, airPos) > 60) { airT = now; airPos = h.g.tip; }
-  const p = Math.max(0, Math.min(1, (now - airT) / 900));
+  if (dist(h.g.tip, airPos) > (st.tv ? 90 : 60)) { airT = now; airPos = h.g.tip; }
+  const p = Math.max(0, Math.min(1, (now - airT) / (st.tv ? 1000 : 850)));
   info.air = { x: h.g.tip.x, y: h.g.tip.y, p };
   h.g.point = false;                 // don't also recolour/select behind the button
   if (p >= 1) { el.click(); airT = now + 700; }
@@ -218,7 +223,7 @@ function airCursor(now, hands, info) {
 
 function handleHands(now, dt) {
   const hands = tracker.hands;
-  const info = { progress: {}, inactive: new Set(), clutchKey: null };
+  const info = { progress: {}, inactive: new Set(), clutchKey: null, tv: st.tv };
   let active = hands;
   if (st.clutch) {
     const c = hands.find(h => h.g.fist);
@@ -328,6 +333,7 @@ function reply(t) {
   if (has(/^(hi|hello|hey)\b/)) return 'Hello. Ready when you are.';
   if (has(/thank/)) return 'Any time.';
   if ((m = t.match(/^(?:write|type|say|spell)\s+(.+)/))) { setMode('words'); words.add(m[1]); return `Writing "${m[1].toUpperCase().slice(0, 28)}".`; }
+  if (has(/\btv\b|television|big screen/)) { const on = !has(/\b(off|disable|stop)\b/); setTV(on); return on ? 'TV mode on.' : 'TV mode off.'; }
   if (has(/hands[- ]?free/)) { const on = !has(/\b(off|disable|stop)\b/); setHandsFree(on); return on ? 'Hands-free on.' : 'Hands-free off.'; }
   if (has(/gestures|show help|how do i/)) { if (!$('help').open) $('help').showModal(); return 'Here are the gestures. Say "close" when you are done.'; }
   if ($('help').open && has(/close|done|got it|ok/)) { $('help').close(); return 'Closed.'; }
@@ -425,6 +431,21 @@ async function setHandsFree(on, auto = false) {
   say('Hands-free on. Point at a button and hold still to press it, or just talk to me.');
 }
 $('bHands').onclick = () => setHandsFree(!st.handsfree);
+
+// ---------------------------------------------------------------- TV mode
+// Big buttons and labels you can read from the sofa, a higher camera resolution so small,
+// far-away hands are still found, more reach and rotation per hand movement.
+const TV_KEY = 'holo.tv';
+function setTV(on) {
+  st.tv = on; press('bTV', on);
+  document.body.classList.toggle('tv', on);
+  tracker.setTV(on);
+  try { localStorage.setItem(TV_KEY, on ? '1' : '0'); } catch {}
+}
+$('bTV').onclick = () => { setTV(!st.tv); say(st.tv ? 'TV mode on. Stand about two metres back.' : 'TV mode off.'); };
+function savedTV() {
+  try { return new URLSearchParams(location.search).has('tv') || localStorage.getItem(TV_KEY) === '1'; } catch { return false; }
+}
 $('bVoice').onclick = () => {
   if (!voice.supported) { say('Voice needs Chrome or Edge. You can type commands in the box below instead.'); return; }
   if (voice.listening) { voice.stop(); press('bVoice', false); say('Voice off.'); }
@@ -465,7 +486,23 @@ function size() {
 addEventListener('resize', size);
 size();
 setMode('holo');
+if (savedTV()) setTV(true);
 if (savedHF()) setHandsFree(true, true);
+
+// Offline support: cache the app, libraries and hand model after the first visit.
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+// Adaptive resolution: if the frame rate drops, render fewer pixels; raise it again when smooth.
+const MAX_DPR = Math.min(devicePixelRatio || 1, 2);
+let renderDpr = Math.min(MAX_DPR, 1.5), good = 0;
+stage.setPixelRatio(renderDpr);
+function adapt(fps) {
+  if (document.hidden) return;
+  if (fps < 40 && renderDpr > 0.75) { renderDpr = Math.max(0.75, renderDpr - 0.25); stage.setPixelRatio(renderDpr); good = 0; }
+  else if (fps > 56 && renderDpr < MAX_DPR && ++good >= 6) { renderDpr = Math.min(MAX_DPR, renderDpr + 0.25); stage.setPixelRatio(renderDpr); good = 0; }
+}
 
 let last = performance.now(), lastDetect = last, frames = 0, fpsT = last;
 function loop(now) {
@@ -497,7 +534,9 @@ function loop(now) {
 
   frames++;
   if (now - fpsT > 500) {
-    $('rFps').textContent = Math.round(frames * 1000 / (now - fpsT));
+    const fps = frames * 1000 / (now - fpsT);
+    $('rFps').textContent = Math.round(fps);
+    adapt(fps);
     $('rScale').textContent = st.s.toFixed(2);
     frames = 0; fpsT = now;
   }

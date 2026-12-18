@@ -8,11 +8,11 @@ export function drawHands(x, W, H, hands, info) {
     const h = hand.lm, g = hand.g, inactive = info.inactive?.has(hand.key), clutch = info.clutchKey === hand.key;
     x.save();
     x.globalAlpha = inactive ? 0.3 : 1;
-    x.shadowColor = clutch ? GREEN : CYAN; x.shadowBlur = 10;
-    x.strokeStyle = clutch ? 'rgba(92,255,138,.8)' : 'rgba(95,244,255,.75)'; x.lineWidth = 2;
     x.beginPath();
     for (const [a, b] of BONES) { x.moveTo(h[a].x, h[a].y); x.lineTo(h[b].x, h[b].y); }
-    x.stroke();
+    x.lineCap = 'round';
+    x.strokeStyle = clutch ? 'rgba(92,255,138,.18)' : 'rgba(95,244,255,.18)'; x.lineWidth = 8; x.stroke();
+    x.strokeStyle = clutch ? 'rgba(92,255,138,.85)' : 'rgba(95,244,255,.85)'; x.lineWidth = 2; x.stroke();
     x.fillStyle = '#e8fdff';
     for (const p of h) { x.beginPath(); x.arc(p.x, p.y, 3, 0, 7); x.fill(); }
 
@@ -26,8 +26,7 @@ export function drawHands(x, W, H, hands, info) {
     if (prog > 0) ring(x, g.palmC, 34, prog, GOLD, 4);
 
     // label
-    x.shadowBlur = 6;
-    x.font = '600 15px Rajdhani, sans-serif';
+    x.font = `600 ${info.tv ? 24 : 15}px Rajdhani, sans-serif`;
     x.fillStyle = clutch ? GREEN : g.pinch || g.point ? GOLD : CYAN;
     const label = clutch ? 'Clutch' : g.name;
     x.fillText(label, h[0].x - x.measureText(label).width / 2, h[0].y + 28);
@@ -42,6 +41,6 @@ export function drawHands(x, W, H, hands, info) {
 }
 
 function ring(x, c, r, frac, color, w) {
-  x.strokeStyle = color; x.shadowColor = color; x.lineWidth = w;
+  x.strokeStyle = color; x.lineWidth = w;
   x.beginPath(); x.arc(c.x, c.y, r, -Math.PI / 2, -Math.PI / 2 + frac * Math.PI * 2); x.stroke();
 }

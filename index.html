@@ -17,8 +17,8 @@
 <script type="importmap">
 {
   "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    "three": "./vendor/three/three.module.js",
+    "three/addons/": "./vendor/three/addons/"
   }
 }
 </script>
@@ -60,6 +60,7 @@
   <div class="row" id="tools">
     <button id="bCam" class="gold" type="button">Start camera</button>
     <button id="bHands" type="button" aria-pressed="false">Hands-free</button>
+    <button id="bTV" type="button" aria-pressed="false">TV mode</button>
     <button id="bVoice" type="button" aria-pressed="false">Voice</button>
     <button id="bPhys" type="button" aria-pressed="false">Physics</button>
     <button id="bClutch" type="button" aria-pressed="false">Clutch</button>
@@ -116,8 +117,10 @@
       <p>With Clutch on, gestures only work while your other hand makes a fist, so random waving does nothing.</p>
       <h3>Hands-free</h3>
       <p>Point at any button on screen and hold still for a second to press it. Turn on Hands-free once and the camera, voice and screen-awake start by themselves next time.</p>
+      <h3>TV mode</h3>
+      <p>Big buttons, sharper camera and extra reach for using it from a sofa on a TV or monitor. Stand about 1.5 to 2.5 metres back.</p>
       <h3>Voice</h3>
-      <p>Try "next shape", "bigger", "colour gold", "explode", "physics on", "gallery mode", "write hello world", "ghost on", "hands-free on", "show gestures", "what can you do".</p>
+      <p>Try "next shape", "bigger", "colour gold", "explode", "physics on", "gallery mode", "write hello world", "ghost on", "hands-free on", "TV mode on", "show gestures", "what can you do".</p>
     </section>
   </div>
   <form method="dialog"><button class="gold">Got it</button></form>

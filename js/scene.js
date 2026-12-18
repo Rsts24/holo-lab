@@ -15,7 +15,7 @@ export const SHAPES = [
   { name: 'Icosahedron', keys: ['icosahedron', 'ball', 'gem'], make: () => new THREE.IcosahedronGeometry(1.3, 1), chunk: 1 },
   { name: 'Torus knot', keys: ['knot', 'torus knot', 'pretzel'], make: () => new THREE.TorusKnotGeometry(0.85, 0.26, 110, 10), chunk: 20 },
   { name: 'Lattice cube', keys: ['cube', 'box', 'lattice'], make: () => new THREE.BoxGeometry(1.8, 1.8, 1.8, 3, 3, 3), chunk: 2 },
-  { name: 'Globe', keys: ['globe', 'sphere', 'planet', 'earth'], make: () => new THREE.SphereGeometry(1.3, 24, 16), chunk: 2 },
+  { name: 'Globe', keys: ['globe', 'sphere', 'planet', 'earth'], make: () => new THREE.SphereGeometry(1.3, 24, 16), chunk: 6 },
   { name: 'Reactor ring', keys: ['reactor', 'ring', 'donut', 'torus'], make: () => new THREE.TorusGeometry(1.1, 0.32, 14, 40), chunk: 8 },
   { name: 'Crystal', keys: ['crystal', 'diamond', 'octahedron'], make: () => new THREE.OctahedronGeometry(1.4, 0), chunk: 1 }
 ];
@@ -37,11 +37,16 @@ function chunkGeometry(geo, chunk) {
   return out;
 }
 
+// Performance: when not exploded, a hologram is drawn as ONE merged mesh + ONE line set
+// (2 draw calls). The many separate pieces are only shown while it is exploding.
 class HoloObject {
   constructor(color, edgeAngle = 1) {
     this.root = new THREE.Group();      // moved by physics
     this.spin = new THREE.Group();      // rotated by gestures
     this.root.add(this.spin);
+    this.whole = new THREE.Group();
+    this.parts = new THREE.Group(); this.parts.visible = false;
+    this.spin.add(this.whole, this.parts);
     this.lineMat = new THREE.LineBasicMaterial({ color, opacity: 0.75, ...ADD });
     this.fillMat = new THREE.MeshBasicMaterial({ color, opacity: 0.09, side: THREE.DoubleSide, ...ADD });
     this.pieces = [];
@@ -51,9 +56,9 @@ class HoloObject {
     this.flash = 0;
   }
   clear() {
-    for (const p of this.pieces) {
-      p.obj.traverse(o => o.geometry && o.geometry.dispose());
-      this.spin.remove(p.obj);
+    for (const g of [this.whole, this.parts]) {
+      g.traverse(o => o.geometry && o.geometry.dispose());
+      g.clear();
     }
     this.pieces = [];
   }
@@ -67,12 +72,28 @@ class HoloObject {
       mesh.userData.holo = this;
       obj.add(mesh);
       if (lines) obj.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, edgeAngle), this.lineMat));
-      this.spin.add(obj);
+      this.parts.add(obj);
       const dir = center.lengthSq() > 1e-6 ? center.clone().normalize() : new THREE.Vector3().randomDirection();
       this.pieces.push({ obj, base: center.clone(), dir });
       r = Math.max(r, center.length() + (geo.boundingSphere?.radius || 0));
     }
     this.radius = r || 1.3;
+    // merged copy for the normal (not exploded) view
+    let total = 0;
+    for (const { geo } of list) total += geo.attributes.position.array.length;
+    const arr = new Float32Array(total);
+    let o = 0;
+    for (const { geo, center } of list) {
+      const a = geo.attributes.position.array;
+      for (let i = 0; i < a.length; i += 3) { arr[o++] = a[i] + center.x; arr[o++] = a[i + 1] + center.y; arr[o++] = a[i + 2] + center.z; }
+    }
+    const mg = new THREE.BufferGeometry();
+    mg.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+    mg.computeBoundingSphere();
+    const mesh = new THREE.Mesh(mg, this.fillMat);
+    mesh.userData.holo = this;
+    this.whole.add(mesh);
+    if (lines) this.whole.add(new THREE.LineSegments(new THREE.EdgesGeometry(mg, edgeAngle), this.lineMat));
   }
   setColor(c) {
     this.lineMat.color.set(c); this.fillMat.color.set(c); this.flash = 1;
@@ -80,8 +101,10 @@ class HoloObject {
   get color() { return this.lineMat.color.getHex(); }
   update(t) {
     this.explode += (this.explodeTarget - this.explode) * 0.12;
+    const exploded = this.explode > 0.01;
+    this.whole.visible = !exploded; this.parts.visible = exploded;
     const e = this.explode * 0.9;
-    for (const p of this.pieces) {
+    if (exploded) for (const p of this.pieces) {
       p.obj.position.copy(p.base).addScaledVector(p.dir, e * (0.35 + p.base.length() * 0.35));
       p.obj.rotation.set(p.dir.y * e, p.dir.x * e, 0);
     }
@@ -128,6 +151,10 @@ export class Stage {
     this.blocks = [];
   }
 
+  setPixelRatio(r) {
+    this.renderer.setPixelRatio(r);
+    this.renderer.setSize(this.W, this.H, false);
+  }
   resize(W, H) {
     this.W = W; this.H = H;
     this.renderer.setSize(W, H, false);
@@ -230,7 +257,7 @@ export class Stage {
   pick(x, y) {
     this.ray.setFromCamera(this.ndc(x, y), this.camera);
     const meshes = [];
-    this.holoLayer.traverse(o => { if (o.isMesh && o.userData.holo) meshes.push(o); });
+    this.holoLayer.traverseVisible(o => { if (o.isMesh && o.userData.holo) meshes.push(o); });
     const hit = this.ray.intersectObjects(meshes, false)[0];
     return hit ? hit.object.userData.holo : null;
   }

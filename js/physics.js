@@ -24,7 +24,7 @@ export class Physics {
       if (o === grabbed) continue;
       if (!this.enabled) {
         // float back home
-        if (o === st.holo) { p.lerp(new THREE.Vector3(0, 0, 0), 0.08); v.set(0, 0, 0); }
+        if (o === st.holo) { p.multiplyScalar(0.92); v.set(0, 0, 0); }
         else { v.multiplyScalar(0.9); p.addScaledVector(v, dt); p.y += Math.sin(performance.now() / 700 + p.x) * 0.002; }
         continue;
       }
