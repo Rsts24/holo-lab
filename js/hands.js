@@ -8,9 +8,10 @@
 //   almost no lag when it moves fast.
 // - A gesture must hold for a couple of frames before it counts, so it doesn't flicker.
 
-const LIB = './vendor/mediapipe/vision_bundle.mjs';
-const WASM = new URL('./vendor/mediapipe/wasm', location.href).href;
-const LOCAL_MODEL = './vendor/mediapipe/hand_landmarker.task';
+// Paths are resolved from this file (js/), not the page, so dynamic import() finds them.
+const LIB = new URL('../vendor/mediapipe/vision_bundle.mjs', import.meta.url).href;
+const WASM = new URL('../vendor/mediapipe/wasm', import.meta.url).href;
+const LOCAL_MODEL = new URL('../vendor/mediapipe/hand_landmarker.task', import.meta.url).href;
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 
 const d2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);

@@ -1,6 +1,6 @@
 // Offline cache for Holo Lab. After one online visit, the app, its libraries and the
 // hand-tracking model are stored on the device so it starts fast and works offline.
-const CACHE = 'holo-lab-v4';
+const CACHE = 'holo-lab-v5';
 const CORE = [
   './', './index.html', './css/style.css', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png',
@@ -38,9 +38,14 @@ self.addEventListener('fetch', e => {
   e.respondWith((async () => {
     const c = await caches.open(CACHE);
     const hit = await c.match(req, { ignoreSearch: req.mode === 'navigate' });
-    if (hit && heavy) return hit;                       // big files: cache first
-    const net = fetch(req).then(r => { if (r.ok || r.type === 'opaque') c.put(req, r.clone()); return r; }).catch(() => null);
-    if (hit) { e.waitUntil(net); return hit; }          // app files: fast from cache, refresh in background
-    return (await net) || new Response('Offline', { status: 503 });
+    if (hit && heavy) return hit;                       // big libraries + model: cache first
+    // app files: network first (so updates arrive at once), cache when offline or slow
+    const net = fetch(req).then(r => { if (r.ok || r.type === 'opaque') c.put(req, r.clone()); return r; });
+    const timeout = new Promise(res => setTimeout(() => res(null), hit ? 2500 : 60000));
+    try {
+      const r = await Promise.race([net, timeout]);
+      if (r) return r;
+    } catch {}
+    return hit || Response.error();
   })());
 });

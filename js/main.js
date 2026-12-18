@@ -387,6 +387,7 @@ async function startCamera() {
     keepAwake();
     if (!st.handsfree) say('Hand tracking online.');
   } catch (err) {
+    console.error('Hand tracking failed to start:', err);
     b.disabled = false;
     const n = err?.name, msg =
       err?.message === 'camera-api' || n === 'SecurityError' ? 'Camera is not available on this page. Open it over https (e.g. GitHub Pages). Touch and mouse still work.'
