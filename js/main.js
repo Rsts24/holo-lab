@@ -194,6 +194,28 @@ function wordsHands(now, active, pinches, info) {
   } else hs.pinchY = null;
 }
 
+// Air cursor: point at any on-screen button and hold still to press it (no touching).
+let airEl = null, airT = 0, airPos = null;
+function airCursor(now, hands, info) {
+  const h = hands.find(h => h.g.point);
+  let el = null;
+  if (h) {
+    const e = document.elementFromPoint(h.g.tip.x, h.g.tip.y);
+    el = e?.closest?.('button:not(:disabled)') || null;
+  }
+  if (el !== airEl) {
+    airEl?.classList.remove('air');
+    airEl = el; airT = now; airPos = h?.g.tip;
+    el?.classList.add('air');
+  }
+  if (!el) return;
+  if (dist(h.g.tip, airPos) > 60) { airT = now; airPos = h.g.tip; }
+  const p = Math.max(0, Math.min(1, (now - airT) / 900));
+  info.air = { x: h.g.tip.x, y: h.g.tip.y, p };
+  h.g.point = false;                 // don't also recolour/select behind the button
+  if (p >= 1) { el.click(); airT = now + 700; }
+}
+
 function handleHands(now, dt) {
   const hands = tracker.hands;
   const info = { progress: {}, inactive: new Set(), clutchKey: null };
@@ -205,6 +227,7 @@ function handleHands(now, dt) {
     for (const h of hands) if (!active.includes(h) && h.key !== info.clutchKey) info.inactive.add(h.key);
   }
   for (const k of Object.keys(hs.origin)) if (!active.some(h => h.key === k && h.g.pinch)) delete hs.origin[k];
+  airCursor(now, active, info);
   const pinches = active.filter(h => h.g.pinch);
   if (st.mode === 'holo') holoHands(now, dt, active, pinches, info);
   else if (st.mode === 'gallery') galleryHands(now, active, pinches, info);
@@ -305,6 +328,9 @@ function reply(t) {
   if (has(/^(hi|hello|hey)\b/)) return 'Hello. Ready when you are.';
   if (has(/thank/)) return 'Any time.';
   if ((m = t.match(/^(?:write|type|say|spell)\s+(.+)/))) { setMode('words'); words.add(m[1]); return `Writing "${m[1].toUpperCase().slice(0, 28)}".`; }
+  if (has(/hands[- ]?free/)) { const on = !has(/\b(off|disable|stop)\b/); setHandsFree(on); return on ? 'Hands-free on.' : 'Hands-free off.'; }
+  if (has(/gestures|show help|how do i/)) { if (!$('help').open) $('help').showModal(); return 'Here are the gestures. Say "close" when you are done.'; }
+  if ($('help').open && has(/close|done|got it|ok/)) { $('help').close(); return 'Closed.'; }
   if (has(/ghost|pyramid|pepper/)) { const on = !has(/\b(off|exit|stop|close)\b/); setGhost(on); return on ? 'Ghost mode on. Put the pyramid in the middle of the screen.' : 'Ghost mode off.'; }
   if (has(/clutch|safety/)) { const on = !has(/\b(off|disable)\b/); setClutch(on); return on ? 'Clutch on. Make a fist with one hand to use the other.' : 'Clutch off.'; }
   if (has(/physics|gravity/)) { const on = !has(/\b(off|disable)\b|no gravity/); setPhysics(on); return on ? 'Physics on. Grab it and throw it.' : 'Physics off. Everything floats again.'; }
@@ -352,7 +378,8 @@ async function startCamera() {
     document.body.classList.add('live');
     b.hidden = true;
     hint();
-    say('Hand tracking online.');
+    keepAwake();
+    if (!st.handsfree) say('Hand tracking online.');
   } catch (err) {
     b.disabled = false;
     const n = err?.name, msg =
@@ -365,6 +392,39 @@ async function startCamera() {
   }
 }
 $('bCam').onclick = startCamera;
+
+// ---------------------------------------------------------------- hands-free mode
+const HF_KEY = 'holo.handsfree';
+function savedHF() {
+  try { return new URLSearchParams(location.search).has('handsfree') || localStorage.getItem(HF_KEY) === '1'; }
+  catch { return false; }
+}
+let wakeLock = null;
+async function keepAwake() {
+  if (!st.handsfree || !('wakeLock' in navigator) || document.hidden) return;
+  try { wakeLock = await navigator.wakeLock.request('screen'); } catch {}
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) keepAwake(); });
+async function permState(name) {
+  try { return (await navigator.permissions.query({ name })).state; } catch { return 'prompt'; }
+}
+function startVoice() {
+  if (voice.supported && !voice.listening) { voice.start(); press('bVoice', true); }
+}
+async function setHandsFree(on, auto = false) {
+  st.handsfree = on; press('bHands', on);
+  try { localStorage.setItem(HF_KEY, on ? '1' : '0'); } catch {}
+  if (!on) { try { await wakeLock?.release(); } catch {} wakeLock = null; return; }
+  const cam = await permState('camera'), mic = await permState('microphone');
+  if (auto && (cam !== 'granted' || (voice.supported && mic !== 'granted'))) {
+    setStatus('Hands-free: tap anywhere once to allow the camera and microphone. After that it starts by itself.');
+    addEventListener('pointerdown', () => { startCamera(); startVoice(); keepAwake(); }, { once: true, capture: true });
+    return;
+  }
+  startCamera(); startVoice(); keepAwake();
+  say('Hands-free on. Point at a button and hold still to press it, or just talk to me.');
+}
+$('bHands').onclick = () => setHandsFree(!st.handsfree);
 $('bVoice').onclick = () => {
   if (!voice.supported) { say('Voice needs Chrome or Edge. You can type commands in the box below instead.'); return; }
   if (voice.listening) { voice.stop(); press('bVoice', false); say('Voice off.'); }
@@ -405,6 +465,7 @@ function size() {
 addEventListener('resize', size);
 size();
 setMode('holo');
+if (savedHF()) setHandsFree(true, true);
 
 let last = performance.now(), lastDetect = last, frames = 0, fpsT = last;
 function loop(now) {

@@ -18,6 +18,8 @@ No install, no special hardware: a webcam (or phone camera) and Chrome or Edge.
 | **Floating words** | Open palm spawns a word, point selects, fist grabs, pinch resizes, swipe throws it away |
 | **Clutch (safety switch)** | When on, gestures only work while your other hand makes a fist |
 | **Pepper's ghost mode** | Four mirrored views for a phone or tablet hologram pyramid |
+| **Hands-free mode** | Point at any on-screen button and hold still to press it; camera, voice and screen-awake start by themselves |
+| **Installable app** | Add to Home Screen for a fullscreen app that opens straight into hands-free mode |
 | **Touch and mouse fallback** | Everything still works without a camera |
 
 ## Run it
@@ -32,6 +34,15 @@ python -m http.server 8000
 
 Or enable GitHub Pages for this repo (Settings > Pages > Deploy from branch > `main` / root) and open the Pages link on your phone.
 
+## Use it on a phone without touching it
+
+1. Open the Pages link in Chrome, tap **Hands-free** and allow the camera and microphone (the browser insists on this one tap, once).
+2. Chrome menu > **Add to Home screen**. The icon opens Holo Lab fullscreen in hands-free mode.
+3. Prop the phone up (front camera facing you), stand about an arm's length away.
+4. From then on: point at a button and hold still for about a second to press it, use gestures on the hologram, or just talk ("next shape", "gallery mode", "hands-free off").
+
+The screen stays awake while hands-free is on.
+
 ## Voice commands
 
 Say (or type in the command box):
@@ -45,6 +56,7 @@ Say (or type in the command box):
 - `gallery mode`, `next`, `previous`, `open`, `close`
 - `write hello world`, `delete`, `clear`
 - `ghost on`, `ghost off`, `clutch on`, `clutch off`
+- `hands-free on`, `hands-free off`, `show gestures`, `close`
 
 Voice recognition uses the browser's Web Speech API (Chrome, Edge). Other browsers can use the typed command box.
 

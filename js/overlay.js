@@ -33,6 +33,12 @@ export function drawHands(x, W, H, hands, info) {
     x.fillText(label, h[0].x - x.measureText(label).width / 2, h[0].y + 28);
     x.restore();
   }
+  if (info.air) {
+    x.save();
+    ring(x, info.air, 24, 1, 'rgba(255,216,74,.3)', 4);
+    ring(x, info.air, 24, info.air.p, GOLD, 4);
+    x.restore();
+  }
 }
 
 function ring(x, c, r, frac, color, w) {

@@ -1,0 +1,15 @@
+{
+  "name": "Holo Lab",
+  "short_name": "Holo Lab",
+  "description": "Hand-tracked holograms, voice assistant, 3D gallery and Pepper's ghost mode.",
+  "start_url": "./?handsfree",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#020a12",
+  "theme_color": "#020a12",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

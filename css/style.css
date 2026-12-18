@@ -37,6 +37,7 @@ button,.btn{flex:none;font:600 15px Rajdhani,system-ui,sans-serif;color:var(--in
 button:hover,.btn:hover{background:rgba(95,244,255,.16)}
 button:focus-visible,.btn:focus-within{outline:2px solid var(--gold);outline-offset:2px}
 button:disabled{opacity:.5;cursor:wait}
+button.air{background:rgba(255,216,74,.28);border-color:var(--gold);color:#fff;transform:scale(1.08);transition:transform .15s}
 button[aria-pressed=true]{background:rgba(255,216,74,.16);border-color:var(--gold);color:var(--gold)}
 .gold{border-color:var(--gold);color:var(--gold);background:rgba(255,216,74,.08)}
 [data-for].off{display:none}
