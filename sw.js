@@ -1,6 +1,6 @@
 // Offline cache for Holo Lab. After one online visit, the app, its libraries and the
 // hand-tracking model are stored on the device so it starts fast and works offline.
-const CACHE = 'holo-lab-v5';
+const CACHE = 'holo-lab-v6';
 const CORE = [
   './', './index.html', './css/style.css', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png',

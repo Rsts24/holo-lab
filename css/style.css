@@ -15,6 +15,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #title{top:calc(12px + env(safe-area-inset-top));left:16px}
 #title h1{margin:0;font-size:34px;line-height:1.05;font-weight:700;color:var(--c)}
 #title p{margin:2px 0 0;font-size:15px;opacity:.75}
+#ver{font-size:12px!important;opacity:.4!important}
 #read{top:calc(14px + env(safe-area-inset-top));right:16px;text-align:right;font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums}
 #read b{color:var(--c);font-weight:600;display:inline-block;min-width:5.5em}
 body.ghost .hud,body.ghost #dock,body.ghost #jester{display:none}

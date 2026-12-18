@@ -394,7 +394,7 @@ async function startCamera() {
       : n === 'NotAllowedError' ? 'Camera permission was blocked. Allow it in your browser settings and try again. Touch and mouse still work.'
       : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'No camera was found on this device. Touch and mouse still work.'
       : n === 'NotReadableError' ? 'The camera is busy in another app. Close it and try again.'
-      : 'Hand tracking could not start. Check your connection and try again. Touch and mouse still work.';
+      : `Hand tracking could not start (${(err?.message || err?.name || String(err)).slice(0, 120)}). Try again, or open the page with ?reset at the end. Touch and mouse still work.`;
     setStatus(msg);
   }
 }
@@ -491,9 +491,22 @@ if (savedTV()) setTV(true);
 if (savedHF()) setHandsFree(true, true);
 
 // Offline support: cache the app, libraries and hand model after the first visit.
-if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
-}
+// ?reset wipes the saved copy (use if an old version is stuck).
+const APP_VERSION = '6';
+(async () => {
+  if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
+  if (new URLSearchParams(location.search).has('reset')) {
+    for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+    for (const k of await caches.keys()) await caches.delete(k);
+    location.replace(location.pathname);
+    return;
+  }
+  // when a newer version takes over, reload once so its code is used straight away
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});
+})();
+$('modeLine').title = `Version ${APP_VERSION}`;
 
 // Adaptive resolution: if the frame rate drops, render fewer pixels; raise it again when smooth.
 const MAX_DPR = Math.min(devicePixelRatio || 1, 2);
