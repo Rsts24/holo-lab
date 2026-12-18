@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Holo Lab</title>
+<meta name="description" content="Iron Man-style hologram lab in the browser: grab, throw and explode 3D holograms with your bare hands, talk to the JESTER assistant, browse photos in 3D and project it all onto a Pepper's ghost pyramid.">
+<meta name="theme-color" content="#020a12">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<video id="cam" playsinline muted></video>
+<canvas id="gl"></canvas>
+<canvas id="overlay"></canvas>
+
+<header class="hud" id="title">
+  <h1>Holo Lab</h1>
+  <p id="modeLine">Hologram mode</p>
+</header>
+
+<aside class="hud" id="read">
+  <div>Mode <b id="rMode">Hologram</b></div>
+  <div>Hands <b id="rHands">–</b></div>
+  <div>Left <b id="rG0">–</b></div>
+  <div>Right <b id="rG1">–</b></div>
+  <div>Scale <b id="rScale">1.00</b></div>
+  <div>FPS <b id="rFps">–</b></div>
+</aside>
+
+<div id="jester" class="hidden" aria-live="polite">
+  <span class="tag">JESTER</span><span id="jText"></span>
+</div>
+
+<div id="ghostHint" class="hidden">Place a Pepper's ghost pyramid on the centre of the screen. Tap anywhere with two fingers or say "ghost off" to exit.</div>
+
+<footer id="dock">
+  <div id="status">Drag to rotate, pinch or scroll to zoom. Start the camera to use your hands.</div>
+
+  <nav class="row" id="modes" aria-label="Mode">
+    <button data-mode="holo" class="on" type="button">Hologram</button>
+    <button data-mode="gallery" type="button">Gallery</button>
+    <button data-mode="words" type="button">Words</button>
+  </nav>
+
+  <div class="row" id="tools">
+    <button id="bCam" class="gold" type="button">Start camera</button>
+    <button id="bVoice" type="button" aria-pressed="false">Voice</button>
+    <button id="bPhys" type="button" aria-pressed="false">Physics</button>
+    <button id="bClutch" type="button" aria-pressed="false">Clutch</button>
+    <button id="bGhost" type="button" aria-pressed="false">Ghost</button>
+    <button id="bShape" type="button" data-for="holo">Next shape</button>
+    <button id="bExplode" type="button" data-for="holo">Explode</button>
+    <button id="bBlock" type="button" data-for="holo">Add block</button>
+    <label class="btn" data-for="holo">Load model<input id="fModel" type="file" accept=".glb,.gltf,.obj" hidden></label>
+    <label class="btn" data-for="gallery">Add photos<input id="fMedia" type="file" accept="image/*,video/*" multiple hidden></label>
+    <button id="bWord" type="button" data-for="words">Add word</button>
+    <button id="bHelp" type="button">Gestures</button>
+    <button id="bReset" type="button">Reset</button>
+  </div>
+
+  <form id="cmd" autocomplete="off">
+    <input id="cmdIn" type="text" placeholder='Type or say a command: "explode", "colour red", "write hello"' aria-label="Command for JESTER">
+    <button type="submit">Send</button>
+  </form>
+</footer>
+
+<dialog id="help">
+  <h2>Gestures</h2>
+  <div class="cols">
+    <section>
+      <h3>Hologram</h3>
+      <ul>
+        <li><b>Pinch and move</b>: spin it (with Physics on: carry it, let go to throw)</li>
+        <li><b>Pinch with both hands</b>: resize and twist</li>
+        <li><b>Point and touch it</b>: change its colour</li>
+        <li><b>Two open palms, spread apart</b>: explode view</li>
+        <li><b>Hold a fist</b>: reset</li>
+      </ul>
+    </section>
+    <section>
+      <h3>Gallery</h3>
+      <ul>
+        <li><b>Pinch and drag sideways</b>: scroll</li>
+        <li><b>Swipe an open hand</b>: next or previous</li>
+        <li><b>Quick pinch tap</b>: open or close the front item</li>
+      </ul>
+    </section>
+    <section>
+      <h3>Words</h3>
+      <ul>
+        <li><b>Hold an open palm</b>: make a word appear</li>
+        <li><b>Point</b>: select the nearest word</li>
+        <li><b>Fist</b>: grab and move it</li>
+        <li><b>Pinch</b>: resize the selected word</li>
+        <li><b>Swipe</b>: throw it away</li>
+      </ul>
+    </section>
+    <section>
+      <h3>Clutch (safety switch)</h3>
+      <p>With Clutch on, gestures only work while your other hand makes a fist, so random waving does nothing.</p>
+      <h3>Voice</h3>
+      <p>Try "next shape", "bigger", "colour gold", "explode", "physics on", "gallery mode", "write hello world", "ghost on", "what can you do".</p>
+    </section>
+  </div>
+  <form method="dialog"><button class="gold">Got it</button></form>
+</dialog>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
